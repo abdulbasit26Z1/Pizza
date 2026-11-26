@@ -1,0 +1,6 @@
+{
+  "appId": "com.pizzadelivery3d.app",
+  "appName": "Pizza Delivery 3D",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}

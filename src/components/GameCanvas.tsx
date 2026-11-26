@@ -1,87 +1,124 @@
 import React, { useEffect, useRef } from 'react';
-import { PizzaDeliveryEngine, GameEngineCallbacks } from '../game/threeEngine';
-import { CarData, GameState } from '../types';
+import { ThreeEngine, GameEngineState } from '../game/threeEngine';
+import { Vehicle, PizzaOrder, VehicleCustomization, GameSettings } from '../types';
 
 interface GameCanvasProps {
-  carData: CarData;
-  timeOfDay: 'DAY' | 'SUNSET' | 'NIGHT';
-  gameState: GameState;
-  callbacks: GameEngineCallbacks;
-  engineRef: React.MutableRefObject<PizzaDeliveryEngine | null>;
+  activeVehicle: Vehicle;
+  vehicleCustomization?: VehicleCustomization;
+  settings: GameSettings;
+  activeOrder: PizzaOrder | null;
+  fuel: number;
+  tireCondition: number;
+  tireWearMultiplier: number;
+  nitroCapacityMultiplier: number;
+  isDrivingPaused: boolean;
+  onStateUpdate: (state: GameEngineState) => void;
+  onDeliverComplete: () => void;
+  onCollectItem: (kind: 'coin' | 'nitro' | 'repair' | 'fuel', bonusCash: number) => void;
+  onSpeedTrapHit: (bonusCash: number) => void;
+  engineRef: React.MutableRefObject<ThreeEngine | null>;
 }
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
-  carData,
-  timeOfDay,
-  gameState,
-  callbacks,
-  engineRef,
+  activeVehicle,
+  vehicleCustomization,
+  settings,
+  activeOrder,
+  fuel,
+  tireCondition,
+  tireWearMultiplier,
+  nitroCapacityMultiplier,
+  isDrivingPaused,
+  onStateUpdate,
+  onDeliverComplete,
+  onCollectItem,
+  onSpeedTrapHit,
+  engineRef
 }) => {
-  const mountRef = useRef<HTMLDivElement>(null);
-  const callbacksRef = useRef(callbacks);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stateUpdateRef = useRef(onStateUpdate);
+  const deliverCompleteRef = useRef(onDeliverComplete);
+  const collectItemRef = useRef(onCollectItem);
+  const speedTrapHitRef = useRef(onSpeedTrapHit);
 
-  // Keep callbacks ref updated without triggering engine destruction
-  useEffect(() => {
-    callbacksRef.current = callbacks;
-  }, [callbacks]);
-
-  // Proxied callbacks object that remains reference-equal
-  const proxiedCallbacks = useRef<GameEngineCallbacks>({
-    onTelemetryUpdate: (tel) => callbacksRef.current.onTelemetryUpdate?.(tel),
-    onOrderUpdate: (order) => callbacksRef.current.onOrderUpdate?.(order),
-    onAlert: (msg, type) => callbacksRef.current.onAlert?.(msg, type),
-    onEnterPOI: (poi) => callbacksRef.current.onEnterPOI?.(poi),
-    onDeliveryComplete: (reward, tip) => callbacksRef.current.onDeliveryComplete?.(reward, tip),
-    onMissionFail: (reason) => callbacksRef.current.onMissionFail?.(reason),
-  }).current;
+  stateUpdateRef.current = onStateUpdate;
+  deliverCompleteRef.current = onDeliverComplete;
+  collectItemRef.current = onCollectItem;
+  speedTrapHitRef.current = onSpeedTrapHit;
 
   useEffect(() => {
-    if (!mountRef.current) return;
+    if (!containerRef.current) return;
 
-    // Initialize Pizza Delivery Engine
-    const engine = new PizzaDeliveryEngine(mountRef.current, carData, proxiedCallbacks);
-    engine.setTimeOfDay(timeOfDay);
-    engine.renderFrame();
-
+    const engine = new ThreeEngine(containerRef.current);
     engineRef.current = engine;
 
-    if (gameState === 'DRIVING') {
-      engine.start();
-    }
-
-    // ResizeObserver for reliable canvas sizing across container layout shifts
-    const resizeObserver = new ResizeObserver(() => {
-      if (engineRef.current) {
-        engineRef.current.onWindowResize();
-        engineRef.current.renderFrame();
-      }
-    });
-    resizeObserver.observe(mountRef.current);
+    engine.setVehicle(activeVehicle, vehicleCustomization);
+    engine.applySettings(settings);
+    engine.setFuelAndTires(fuel, tireCondition);
+    engine.setTireWearMultiplier(tireWearMultiplier);
+    engine.setNitroCapacityMultiplier(nitroCapacityMultiplier);
+    engine.setDestination(activeOrder);
+    engine.setCallbacks(
+      (state) => stateUpdateRef.current(state),
+      () => deliverCompleteRef.current(),
+      (kind, bonusCash) => collectItemRef.current(kind, bonusCash),
+      (bonusCash) => speedTrapHitRef.current(bonusCash)
+    );
 
     return () => {
-      resizeObserver.disconnect();
-      engine.destroy();
+      engine.dispose();
       engineRef.current = null;
     };
-  }, [carData, engineRef]);
+  }, []);
 
-  // Synchronize engine start/pause with gameState changes
   useEffect(() => {
     if (engineRef.current) {
-      if (gameState === 'DRIVING') {
-        engineRef.current.start();
-      } else if (gameState === 'PAUSED' || gameState === 'MENU') {
-        engineRef.current.pause();
-      }
+      engineRef.current.applySettings(settings);
     }
-  }, [gameState]);
+  }, [settings]);
 
-  // Update Time of Day dynamically
   useEffect(() => {
     if (engineRef.current) {
-      engineRef.current.setTimeOfDay(timeOfDay);
+      engineRef.current.setVehicle(activeVehicle, vehicleCustomization);
+      engineRef.current.setFuelAndTires(fuel, tireCondition);
     }
-  }, [timeOfDay, engineRef]);
+  }, [
+    activeVehicle,
+    vehicleCustomization?.paintColor,
+    vehicleCustomization?.bonnetStyle,
+    vehicleCustomization?.trunkStyle,
+    vehicleCustomization?.bumperStyle,
+    vehicleCustomization?.roofStyle,
+    vehicleCustomization?.seatColor
+  ]);
 
-  return <div ref={mountRef} className="w-full h-full absolute inset-0 bg-slate-950" />;
+  useEffect(() => {
+    if (engineRef.current) {
+      engineRef.current.setDestination(activeOrder);
+    }
+  }, [activeOrder]);
+
+  useEffect(() => {
+    if (engineRef.current) {
+      engineRef.current.setTireWearMultiplier(tireWearMultiplier);
+    }
+  }, [tireWearMultiplier]);
+
+  useEffect(() => {
+    if (engineRef.current) {
+      engineRef.current.setNitroCapacityMultiplier(nitroCapacityMultiplier);
+    }
+  }, [nitroCapacityMultiplier]);
+
+  useEffect(() => {
+    if (isDrivingPaused && engineRef.current) {
+      engineRef.current.stopAudioOnPause();
+    }
+  }, [isDrivingPaused]);
+
+  return (
+    <div className="relative w-full h-full overflow-hidden bg-sky-100">
+      <div ref={containerRef} className="w-full h-full" />
+    </div>
+  );
 };

@@ -1,108 +1,122 @@
-import React, { useEffect } from 'react';
-import confetti from 'canvas-confetti';
-import { RotateCcw, Home, Trophy, Gauge, CircleDollarSign } from 'lucide-react';
+import React from 'react';
+import { PizzaOrder } from '../types';
+import { TactileButton } from './TactileButton';
+import { Award, Clock, Flame, Home, Store, CircleDollarSign, AlertTriangle, Zap } from 'lucide-react';
 
 interface GameOverModalProps {
-  score: number;
-  distance: number;
-  orbsCollected: number;
-  highScore: number;
-  isNewHighScore: boolean;
-  onRetry: () => void;
-  onHome: () => void;
+  isSuccess: boolean;
+  activeOrder: PizzaOrder | null;
+  timeTakenSec: number;
+  earnedCash: number;
+  tipBonus: number;
+  deliveryStreak: number;
+  onPickNextOrder: () => void;
+  onReturnMenu: () => void;
 }
 
 export const GameOverModal: React.FC<GameOverModalProps> = ({
-  score,
-  distance,
-  orbsCollected,
-  highScore,
-  isNewHighScore,
-  onRetry,
-  onHome,
+  isSuccess,
+  activeOrder,
+  timeTakenSec,
+  earnedCash,
+  tipBonus,
+  deliveryStreak,
+  onPickNextOrder,
+  onReturnMenu
 }) => {
-  useEffect(() => {
-    if (isNewHighScore) {
-      confetti({
-        particleCount: 100,
-        spread: 80,
-        origin: { y: 0.6 },
-        colors: ['#f59e0b', '#ef4444', '#10b981', '#3b82f6'],
-      });
-    }
-  }, [isNewHighScore]);
-
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-center justify-center p-2 sm:p-4 select-none">
-      <div className="bg-white border-2 border-slate-200 rounded-2xl sm:rounded-3xl w-full max-w-md p-3.5 sm:p-6 text-center shadow-2xl space-y-3 sm:space-y-5 max-h-[80dvh] overflow-y-auto">
-        {/* Title */}
-        <div>
-          <h2 className="text-2xl font-black text-rose-600 tracking-tight uppercase">
-            DELIVERY SESSION ENDED
-          </h2>
-          <p className="text-xs text-slate-500 font-extrabold mt-1 uppercase tracking-widest">
-            Run Telemetry Results
-          </p>
-        </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/65 overflow-hidden select-none">
+      <div className="relative w-full max-w-sm bg-white border border-slate-200 rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col items-center text-center text-slate-900 overflow-hidden">
+        {isSuccess ? (
+          <>
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 text-white border-t border-emerald-300/70 shadow-[0_3px_0_#065f46] flex items-center justify-center mb-2.5 shrink-0">
+              <Award className="w-6 h-6" />
+            </div>
 
-        {/* New High Score Banner */}
-        {isNewHighScore && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-300 flex items-center justify-center gap-2 text-amber-900 text-xs font-black animate-bounce">
-            <Trophy className="w-5 h-5 text-amber-600" /> NEW RECORD SCORE!
-          </div>
+            <h2 className="text-lg font-extrabold text-slate-900 leading-tight">Pizza Delivered</h2>
+            <p className="text-xs text-slate-500 mb-3">
+              Handed hot to {activeOrder?.customerName || 'customer'}
+            </p>
+
+            <div className="w-full bg-slate-50 p-3 rounded-2xl border border-slate-200 flex flex-col gap-1.5 mb-3 text-xs tabular-nums">
+              <div className="flex justify-between items-center text-slate-600">
+                <span className="flex items-center gap-1.5">
+                  <Flame className="w-3.5 h-3.5 text-red-600" />
+                  <span>Order Payout</span>
+                </span>
+                <span className="font-bold text-slate-900">${earnedCash}</span>
+              </div>
+
+              <div className="flex justify-between items-center text-slate-600">
+                <span className="flex items-center gap-1.5">
+                  <CircleDollarSign className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Speed & Streak Tip</span>
+                </span>
+                <span className="font-bold text-amber-700">+${tipBonus}</span>
+              </div>
+
+              {deliveryStreak > 1 && (
+                <div className="flex justify-between items-center text-slate-600">
+                  <span className="flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-sky-600" />
+                    <span>Hot Streak</span>
+                  </span>
+                  <span className="font-bold text-sky-700">{deliveryStreak}x Combo</span>
+                </div>
+              )}
+
+              <div className="flex justify-between items-center text-slate-600">
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-sky-600" />
+                  <span>Delivery Time</span>
+                </span>
+                <span className="font-bold text-sky-700">{timeTakenSec}s</span>
+              </div>
+
+              <div className="h-px bg-slate-200 my-1" />
+
+              <div className="flex justify-between items-center font-extrabold text-sm">
+                <span className="text-slate-900">Total Earned</span>
+                <span className="font-display text-emerald-700">${earnedCash + tipBonus}</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 w-full">
+              <TactileButton variant="crimson" size="md" fullWidth onClick={onPickNextOrder}>
+                <Store className="w-4 h-4 shrink-0" />
+                <span>Pick Next Order at Shop</span>
+              </TactileButton>
+
+              <TactileButton variant="porcelain" size="md" fullWidth onClick={onReturnMenu}>
+                <Home className="w-4 h-4 shrink-0" />
+                <span>Main Menu</span>
+              </TactileButton>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 text-white border-t border-rose-300/70 shadow-[0_3px_0_#881337] flex items-center justify-center mb-2.5 shrink-0">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+
+            <h2 className="text-lg font-extrabold text-slate-900 leading-tight">Delivery Expired</h2>
+            <p className="text-xs text-slate-500 mb-4">
+              The pizza cooled down before reaching the customer
+            </p>
+
+            <div className="flex flex-col gap-2 w-full">
+              <TactileButton variant="crimson" size="md" fullWidth onClick={onPickNextOrder}>
+                <Store className="w-4 h-4 shrink-0" />
+                <span>Pick New Order at Shop</span>
+              </TactileButton>
+
+              <TactileButton variant="porcelain" size="md" fullWidth onClick={onReturnMenu}>
+                <Home className="w-4 h-4 shrink-0" />
+                <span>Main Menu</span>
+              </TactileButton>
+            </div>
+          </>
         )}
-
-        {/* Score Card */}
-        <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 space-y-4">
-          <div>
-            <span className="text-xs text-slate-500 font-black uppercase tracking-wider block">
-              TOTAL SCORE
-            </span>
-            <span className="text-4xl font-mono font-black text-amber-600">
-              {score.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-200">
-            <div className="flex flex-col items-center">
-              <div className="flex items-center gap-1 text-slate-500 text-xs font-bold mb-1">
-                <Gauge className="w-3.5 h-3.5 text-rose-500" /> DISTANCE
-              </div>
-              <span className="font-mono font-black text-slate-900">{distance}m</span>
-            </div>
-
-            <div className="flex flex-col items-center">
-              <div className="flex items-center gap-1 text-slate-500 text-xs font-bold mb-1">
-                <CircleDollarSign className="w-3.5 h-3.5 text-amber-500" /> TIPS
-              </div>
-              <span className="font-mono font-black text-slate-900">+${orbsCollected}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Best Score */}
-        <div className="flex items-center justify-between text-xs text-slate-500 px-2 font-mono font-bold">
-          <span>BEST RECORD</span>
-          <span className="text-slate-900 font-black">{highScore.toLocaleString()} PTS</span>
-        </div>
-
-        {/* Buttons */}
-        <div className="flex gap-3">
-          <button
-            id="btn-gameover-home"
-            onClick={onHome}
-            className="flex-1 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs uppercase tracking-wider border border-slate-300 flex items-center justify-center gap-2 transition cursor-pointer"
-          >
-            <Home className="w-4 h-4" /> MAIN MENU
-          </button>
-          <button
-            id="btn-gameover-retry"
-            onClick={onRetry}
-            className="flex-1 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" /> RETRY DRIVE
-          </button>
-        </div>
       </div>
     </div>
   );
